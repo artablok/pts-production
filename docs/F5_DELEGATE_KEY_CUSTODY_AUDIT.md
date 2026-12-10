@@ -77,18 +77,21 @@ Concentrating all delegate signing authority and both nodes with one operator cr
 - [ ] Confirm geographic/provider and administrative independence without publishing private IPs or personal data.
 - [ ] Monitor uptime, sync lag, peer diversity and operator independence before granting any block-production responsibility.
 
-### Phase 2 — Verify safe delegate signing-key rotation
+### Phase 2 — Full independence through new participant-owned delegate accounts (selected model)
 
-- [ ] Read the exact PTS v2.0.1-derived account/delegate update implementation and identify the operation that changes a delegate's active signing public key.
-- [ ] Confirm which authority authorizes that operation; do not infer this from Graphene/BitShares behavior alone.
-- [ ] Build an isolated test chain using the same genesis/client build and test candidate-generated public keys, authorization, activation height, rollback/replay behavior and block signing.
-- [ ] Have each candidate generate and retain their own private key locally. Only the public key/fingerprint is shared for review.
-- [ ] Use a reviewed, owner-authorized on-chain update to rotate one low-risk delegate as a pilot. Verify the new public key on-chain and successful block production before considering another.
-- [ ] Preserve an explicit recovery plan that does not require disclosing the candidate's private key.
+- [x] Confirm from source that `register_account_operation` carries separate `owner_key` and `active_key` public-key fields and stores both on a newly registered account (account_operations.hpp and account_operations.cpp).
+- [x] Confirm from source that existing `update_account_operation` has no owner-key replacement field and requires current owner authority for active-key updates.
+- [ ] Build an isolated test chain using the exact deployed client/genesis and test account registration with two distinct candidate-generated key pairs.
+- [ ] Verify transaction authorization, account-name rules, parent-account signature edge cases and current registration fees.
+- [ ] Verify delegate registration parameters and current delegate registration fee calculation. In the reviewed source, delegate_pay_rate 0–100 marks delegate status and fee is proportional; confirm actual live parameters before publishing cost guidance.
+- [ ] Trace and test the wallet voting/slate process and the chain's active delegate-set selection; do not promise election or block production.
+- [ ] Test block signing with the candidate's active key, missed-slot behavior, recovery, owner-key compromise response and node restart.
+- [ ] Obtain independent technical review and explicit owner approval before any production pilot.
+- [ ] Admit only new participant-owned delegate accounts. Do not hand over existing genesis private keys or claim active-key rotation transfers ownership.
 
-### Phase 3 — Gradual rollout and public evidence
+### Phase 3 — Gradual onboarding and public evidence
 
-- [ ] Rotate one delegate at a time with an observation period between changes.
+- [ ] Onboard new participant-owned delegate accounts one at a time with an observation period between activations.
 - [ ] Verify each change from independent nodes and explorer data.
 - [ ] Track the number of independently controlled delegate operators, not merely node count or delegate participation percentage.
 - [ ] Publish a dated decentralization status with methodology, operator count, infrastructure diversity and known limitations.
