@@ -1,0 +1,86 @@
+# F5 — Delegate Key Custody & Decentralization Audit
+
+**Repository:** `artablok/pts-production`  
+**Audit source:** ArtaBlockchain 24-repository audit, 10 December 2026  
+**Status:** Documentation and control-plan review; no live key or node changes performed.
+
+## Finding from the reviewed source
+
+The repository README and decentralization roadmap state that, as of 4 September 2026:
+
+- Two live nodes were operated by the same person on the same infrastructure.
+- All 101 delegate private keys were held by one operator.
+- The reported 100% delegate participation therefore did not demonstrate independent delegate operators.
+
+The 10 December 2026 audit explicitly says it did not re-check live network state. These facts are therefore a documented baseline, not a verified live snapshot for 10 December.
+
+The public repository contains the genesis file and public network information. The audit did not confirm a working private key or keystore in the reviewed repository tree. This does not prove that private keys are safe on hosts, backups, deleted branches, other repositories or operator devices.
+
+## Risk
+
+Concentrating all delegate signing authority and both nodes with one operator creates:
+
+- A single point of operational failure.
+- A single compromise domain for block production.
+- Limited independent confirmation of uptime and participation.
+- A risk that public participation metrics overstate decentralization.
+
+## Non-negotiable safety rules
+
+1. **Never publish, commit, issue, email or paste private keys, seed phrases, wallet files, passphrases or unencrypted backups.**
+2. **Do not export or hand over the currently held delegate private keys as the default decentralization method.**
+3. Prefer independent delegate operators generating their own signing keys locally. The existing delegate's authorized owner/approval process should update the on-chain active signing key only after protocol support and authority semantics have been verified against this exact PTS build.
+4. Never assume a key rotation is supported or safe until the operation, required authority, transaction format, replay/rollback behavior and on-chain result have been tested on an isolated test chain.
+5. Keep delegate signing keys separate from owner/active account authority keys, wallet keys and node RPC credentials.
+6. No operator gets broad server, wallet or unrelated delegate access as a condition of running one delegate.
+7. Do not change delegate keys, block-production flags, node configs, genesis, consensus parameters or production services as part of this documentation PR.
+
+## Phased remediation plan
+
+### Phase 0 — Establish a trustworthy baseline
+
+- [ ] Obtain current chain head, chain ID, delegate schedule and active delegate public signing keys from independently operated read-only nodes.
+- [ ] Compare the same values from at least two independent observers.
+- [ ] Establish which delegates are producing blocks and which infrastructure/operator controls each node. Publish only operator-approved, non-sensitive metadata.
+- [ ] Verify whether the two documented nodes are still on the same physical host/provider.
+- [ ] Inventory key custody locations privately with the owner. Record key identifiers/fingerprints and custody controls only; never collect or transmit secret values.
+- [ ] Review backup, access, recovery and incident-response arrangements for the current operator-held keys.
+
+### Phase 1 — Prove independent node operation
+
+- [ ] Recruit independent operators through the existing public application process.
+- [ ] Require each candidate to sync a read-only node and independently verify the expected chain ID/genesis.
+- [ ] Confirm geographic/provider and administrative independence without publishing private IPs or personal data.
+- [ ] Monitor uptime, sync lag, peer diversity and operator independence before granting any block-production responsibility.
+
+### Phase 2 — Verify safe delegate signing-key rotation
+
+- [ ] Read the exact PTS v2.0.1-derived account/delegate update implementation and identify the operation that changes a delegate's active signing public key.
+- [ ] Confirm which authority authorizes that operation; do not infer this from Graphene/BitShares behavior alone.
+- [ ] Build an isolated test chain using the same genesis/client build and test candidate-generated public keys, authorization, activation height, rollback/replay behavior and block signing.
+- [ ] Have each candidate generate and retain their own private key locally. Only the public key/fingerprint is shared for review.
+- [ ] Use a reviewed, owner-authorized on-chain update to rotate one low-risk delegate as a pilot. Verify the new public key on-chain and successful block production before considering another.
+- [ ] Preserve an explicit recovery plan that does not require disclosing the candidate's private key.
+
+### Phase 3 — Gradual rollout and public evidence
+
+- [ ] Rotate one delegate at a time with an observation period between changes.
+- [ ] Verify each change from independent nodes and explorer data.
+- [ ] Track the number of independently controlled delegate operators, not merely node count or delegate participation percentage.
+- [ ] Publish a dated decentralization status with methodology, operator count, infrastructure diversity and known limitations.
+- [ ] Obtain an independent technical review before claiming the network is decentralized.
+
+## Stop conditions
+
+Stop the rollout and do not proceed to the next delegate if:
+
+- The exact on-chain key-update authority is unclear.
+- The candidate cannot independently retain their signing key.
+- A private key must be disclosed to another operator to complete the process.
+- The pilot fails to produce blocks or causes unexpected consensus behavior.
+- Independent observers disagree about the active public key or chain state.
+- A rollback/recovery path has not been demonstrated.
+
+## Evidence still required
+
+This PR does not establish current key custody or live decentralization. Required evidence includes fresh chain observations, host/provider inventory approved by the operator, and a tested key-rotation procedure on an isolated chain. The 4 September 2026 status must not be presented as a verified 10 December 2026 live state.
