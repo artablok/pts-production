@@ -16,6 +16,30 @@ The 10 December 2026 audit explicitly says it did not re-check live network stat
 
 The public repository contains the genesis file and public network information. The audit did not confirm a working private key or keystore in the reviewed repository tree. This does not prove that private keys are safe on hosts, backups, deleted branches, other repositories or operator devices.
 
+## Code-level key-rotation findings (reviewed against `main`)
+
+The following conclusions are based on the exact source files and line ranges reviewed:
+
+1. **Genesis assigns the same public key to owner and active authority.** In `source/libraries/blockchain/chain_database.cpp`, genesis account creation sets `rec.owner_key = name.owner` and `rec.set_active_key(timestamp, name.owner)` (around lines 360–362). `source/libraries/blockchain/include/bts/blockchain/genesis_config.hpp` defines `name_config` with a single `owner` public-key field, not separate owner and delegate-signing fields.
+2. **Block production uses the active key.** In `source/libraries/wallet/wallet.cpp`, `wallet::sign_block` obtains `delegate_record.active_key()`, loads the corresponding private key and signs the block with it (around lines 1664–1682). `set_delegate_block_production` also checks that the active-key private key exists in the local wallet (around lines 1589–1613).
+3. **An active-key update is possible through the account-update operation.** `update_account_operation` in `source/libraries/blockchain/include/bts/blockchain/account_operations.hpp` has an optional `active_key` field, but no `owner_key` field. Its evaluator in `source/libraries/blockchain/account_operations.cpp` requires the current account's owner-key signature (or an eligible parent-account signature) when the active key changes (around lines 78–94), then stores the new active key.
+4. **The wallet helper follows that authority model.** `wallet::update_active_key` in `source/libraries/wallet/wallet.cpp` creates or parses a new private key and builds an update-account transaction (around lines 3014–3042). `transaction_builder::update_account_registration` calls `authorize_update(..., active_key.valid())` (around lines 23–37), and `wallet_impl::authorize_update` requires the owner key when `need_owner_key` is true (around lines 122–155 of `wallet.cpp`).
+5. **The existing owner key is not rotated by this operation.** The account-update operation does not carry an owner-key replacement field, and the reviewed evaluator changes only `active_key`. Therefore, if genesis owner and active keys are the same—as the genesis code shows—rotating the active delegate signing key does not remove the original owner's authority. The original owner key can still authorize a later active-key change.
+
+### Consequence for decentralization
+
+A candidate-generated active key can let an independent operator sign blocks for a delegate, but **it does not by itself transfer full account control or eliminate the original owner's authority**. The previously described "one-delegate pilot" must therefore be treated as an active-signing-key delegation pilot, not a complete custody transfer.
+
+Before calling a delegate independently controlled, the project must decide whether retaining owner authority centrally is acceptable and disclose that governance boundary. If the goal is complete transfer of delegate-account ownership, the current reviewed operation set does not provide an owner-key rotation mechanism. That would require a separately designed and independently reviewed protocol/consensus change (or another explicitly supported governance mechanism), with a migration plan and full testnet validation. Do not try to simulate this by handing the old owner key to a candidate.
+
+### What has not been proven
+
+- No production transaction was submitted and no live delegate key was changed.
+- No current active public keys, current chain head, node topology or live key custody were independently re-verified in this source-only review.
+- No isolated-chain key-rotation test has yet been run.
+- Parent-account authorization behavior must be tested for any delegate account that has a parent; do not assume all delegates are root accounts.
+- The reviewed code is a legacy PTS-derived implementation. The exact deployed binary/version must be matched to the reviewed source before relying on these conclusions operationally.
+
 ## Risk
 
 Concentrating all delegate signing authority and both nodes with one operator creates:
