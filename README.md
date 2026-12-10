@@ -51,8 +51,12 @@ a delegate.
 | `genesis/production-genesis-v1.json.sha256` | Checksum — verify before trusting |
 | `docs/RUN_A_NODE.md` | Sync and independently verify the chain yourself, no delegate key needed |
 | `docs/NETWORK_ENDPOINTS.md` | Current public seed node address |
-| `docs/BECOME_A_DELEGATE.md` | Process for taking over one of the 101 delegate keys |
+| `docs/BECOME_A_DELEGATE.md` | Process for applying as an independent delegate operator |
 | `docs/ROADMAP.md` | Path to decentralization |
+
+## Independent delegate operators
+
+ArtaBlockchain is preparing a full-independence delegate program. Participants create new accounts with their own separate owner and active keys; existing operator-held private keys are not distributed. Registration does not guarantee election or active-set membership. See [PTS Delegate Program](./docs/PTS_DELEGATE_PROGRAM.md) and [key custody policy](./docs/DELEGATE_KEY_CUSTODY_POLICY.md). Applications open after the complete workflow is verified on an isolated chain.
 
 ## RPC methods added beyond the historical client
 
