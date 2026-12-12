@@ -1,0 +1,136 @@
+name: PTS Production Build
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "source/**"
+      - "genesis/**"
+      - ".github/workflows/pts-production-build.yml"
+  push:
+    branches: [main]
+    paths:
+      - "source/**"
+      - "genesis/**"
+      - ".github/workflows/pts-production-build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pts-production-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: false
+
+      - name: Install system build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential cmake pkg-config curl ca-certificates \
+            libdb5.3-dev libdb5.3++-dev \
+            libssl-dev zlib1g-dev libreadline-dev uuid-dev \
+            libbz2-dev libicu-dev zip python3-dev
+
+      - name: Build historical Boost 1.55.0
+        env:
+          BOOST_VERSION: 1.55.0
+        run: |
+          curl -fsSLO "https://archives.boost.io/release/${BOOST_VERSION}/source/boost_${BOOST_VERSION//./_}.tar.bz2"
+          tar -xf "boost_${BOOST_VERSION//./_}.tar.bz2"
+          cd "boost_${BOOST_VERSION//./_}"
+          ./bootstrap.sh --prefix=/opt/boost-1.55.0 --with-libraries=thread,date_time,system,filesystem,program_options,serialization,chrono,test,context,locale,iostreams,coroutine
+          ./b2 -j2 link=static threading=multi variant=release cxxflags=-D_GLIBCXX_USE_CXX11_ABI=0 install
+          echo "BOOST_ROOT=/opt/boost-1.55.0" >> "$GITHUB_ENV"
+          echo "BOOST_INCLUDEDIR=/opt/boost-1.55.0/include" >> "$GITHUB_ENV"
+          echo "BOOST_LIBRARYDIR=/opt/boost-1.55.0/lib" >> "$GITHUB_ENV"
+
+      - name: Build historical OpenSSL 1.0.2u for legacy PTS crypto API
+        run: |
+          curl -fsSLO https://www.openssl.org/source/old/1.0.2/openssl-1.0.2u.tar.gz
+          tar -xzf openssl-1.0.2u.tar.gz
+          cd openssl-1.0.2u
+          ./config --prefix=/opt/openssl-1.0.2u no-shared
+          make -j2
+          make install_sw
+          echo "OPENSSL_ROOT_DIR=/opt/openssl-1.0.2u" >> "$GITHUB_ENV"
+          echo "OPENSSL_INCLUDE_DIR=/opt/openssl-1.0.2u/include" >> "$GITHUB_ENV"
+          echo "OPENSSL_LIBRARIES=/opt/openssl-1.0.2u/lib/libcrypto.a;/opt/openssl-1.0.2u/lib/libssl.a" >> "$GITHUB_ENV"
+
+      - name: Verify Boost.Context legacy API
+        run: |
+          test -f /opt/boost-1.55.0/include/boost/context/all.hpp
+          grep -q "BOOST_VERSION 105500" /opt/boost-1.55.0/include/boost/version.hpp
+
+      - name: Verify genesis checksum
+        run: sha256sum --check genesis/production-genesis-v1.json.sha256
+
+      - name: Select historical libstdc++ ABI
+        run: |
+          cat > /tmp/pts-g++ <<'EOF'
+          #!/usr/bin/env bash
+          exec /usr/bin/g++ -D_GLIBCXX_USE_CXX11_ABI=0 "$@"
+          EOF
+          chmod +x /tmp/pts-g++
+          echo "CXX=/tmp/pts-g++" >> "$GITHUB_ENV"
+
+      - name: Configure
+        run: |
+          cmake -S source -B build \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DBoost_NO_BOOST_CMAKE=ON \
+            -DOPENSSL_ROOT_DIR=/opt/openssl-1.0.2u \
+            -DOPENSSL_INCLUDE_DIR=/opt/openssl-1.0.2u/include \
+            -DBoost_USE_STATIC_LIBS=ON \
+            -DBoost_USE_MULTITHREADED=ON \
+            -DBDB_VERSION=5.3 \
+            -DDB_VERSION=-5.3 \
+            -DBDB_INCLUDE_DIR=/usr/include/db5.3 \
+            -DBDB_LIBRARY_RELEASE=/usr/lib/x86_64-linux-gnu/libdb_cxx-5.3.so \
+            -DBUILD_TESTING=ON
+
+      - name: Build client and test executables
+        run: |
+          cmake --build build --parallel 2 --target \
+            pts_client wallet_tests dev_tests deterministic_signature_test
+
+      - name: Run deterministic signature tests
+        run: ./build/tests/deterministic_signature_test --log_level=test_suite
+
+      - name: Run isolated wallet unit tests
+        timeout-minutes: 10
+        run: |
+          ./build/tests/wallet_tests --run_test=public_key_type_test,wif_format_test,make_genesis_block --log_level=test_suite
+
+      - name: Run isolated blockchain development tests
+        timeout-minutes: 20
+        run: |
+          ./build/tests/dev_tests --log_level=test_suite
+
+      - name: Record build metadata
+        if: always()
+        run: |
+          {
+            echo "Commit: ${GITHUB_SHA}"
+            echo "Runner: Ubuntu 22.04"
+            echo "Boost: 1.55.0 (source-built)"
+            cmake --version
+            g++ --version | head -n 1
+          } > build-metadata.txt
+
+      - name: Upload build metadata
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pts-production-build-metadata
+          path: build-metadata.txt
+          if-no-files-found: ignore
