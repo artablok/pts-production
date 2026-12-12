@@ -59,7 +59,7 @@ jobs:
           curl -fsSLO https://www.openssl.org/source/old/1.0.2/openssl-1.0.2u.tar.gz
           tar -xzf openssl-1.0.2u.tar.gz
           cd openssl-1.0.2u
-          ./config --prefix=/opt/openssl-1.0.2u no-shared no-threads
+          ./config --prefix=/opt/openssl-1.0.2u no-shared
           make -j2
           make install_sw
           echo "OPENSSL_ROOT_DIR=/opt/openssl-1.0.2u" >> "$GITHUB_ENV"
