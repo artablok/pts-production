@@ -41,23 +41,23 @@ jobs:
             libssl-dev zlib1g-dev libreadline-dev uuid-dev \
             libbz2-dev libicu-dev zip python3-dev
 
-      - name: Build historical Boost 1.65.1
+      - name: Build historical Boost 1.55.0
         env:
-          BOOST_VERSION: 1.65.1
+          BOOST_VERSION: 1.55.0
         run: |
           curl -fsSLO "https://archives.boost.io/release/${BOOST_VERSION}/source/boost_${BOOST_VERSION//./_}.tar.bz2"
           tar -xf "boost_${BOOST_VERSION//./_}.tar.bz2"
           cd "boost_${BOOST_VERSION//./_}"
-          ./bootstrap.sh --prefix=/opt/boost-1.65.1 --with-libraries=thread,date_time,system,filesystem,program_options,serialization,chrono,test,context,locale,iostreams,coroutine
+          ./bootstrap.sh --prefix=/opt/boost-1.55.0 --with-libraries=thread,date_time,system,filesystem,program_options,serialization,chrono,test,context,locale,iostreams,coroutine
           ./b2 -j2 link=static threading=multi variant=release install
-          echo "BOOST_ROOT=/opt/boost-1.65.1" >> "$GITHUB_ENV"
-          echo "BOOST_INCLUDEDIR=/opt/boost-1.65.1/include" >> "$GITHUB_ENV"
-          echo "BOOST_LIBRARYDIR=/opt/boost-1.65.1/lib" >> "$GITHUB_ENV"
+          echo "BOOST_ROOT=/opt/boost-1.55.0" >> "$GITHUB_ENV"
+          echo "BOOST_INCLUDEDIR=/opt/boost-1.55.0/include" >> "$GITHUB_ENV"
+          echo "BOOST_LIBRARYDIR=/opt/boost-1.55.0/lib" >> "$GITHUB_ENV"
 
       - name: Verify Boost.Context legacy API
         run: |
-          test -f /opt/boost-1.65.1/include/boost/context/all.hpp
-          grep -q "BOOST_VERSION 106501" /opt/boost-1.65.1/include/boost/version.hpp
+          test -f /opt/boost-1.55.0/include/boost/context/all.hpp
+          grep -q "BOOST_VERSION 105500" /opt/boost-1.55.0/include/boost/version.hpp
 
       - name: Verify genesis checksum
         run: sha256sum --check genesis/production-genesis-v1.json.sha256
@@ -89,7 +89,7 @@ jobs:
           {
             echo "Commit: ${GITHUB_SHA}"
             echo "Runner: Ubuntu 22.04"
-            echo "Boost: 1.65.1 (source-built)"
+            echo "Boost: 1.55.0 (source-built)"
             cmake --version
             g++ --version | head -n 1
           } > build-metadata.txt
