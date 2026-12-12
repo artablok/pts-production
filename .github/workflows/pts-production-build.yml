@@ -54,6 +54,18 @@ jobs:
           echo "BOOST_INCLUDEDIR=/opt/boost-1.55.0/include" >> "$GITHUB_ENV"
           echo "BOOST_LIBRARYDIR=/opt/boost-1.55.0/lib" >> "$GITHUB_ENV"
 
+      - name: Build historical OpenSSL 1.0.2u for legacy PTS crypto API
+        run: |
+          curl -fsSLO https://www.openssl.org/source/old/1.0.2/openssl-1.0.2u.tar.gz
+          tar -xzf openssl-1.0.2u.tar.gz
+          cd openssl-1.0.2u
+          ./config --prefix=/opt/openssl-1.0.2u no-shared no-threads
+          make -j2
+          make install_sw
+          echo "OPENSSL_ROOT_DIR=/opt/openssl-1.0.2u" >> "$GITHUB_ENV"
+          echo "OPENSSL_INCLUDE_DIR=/opt/openssl-1.0.2u/include" >> "$GITHUB_ENV"
+          echo "OPENSSL_LIBRARIES=/opt/openssl-1.0.2u/lib/libcrypto.a;/opt/openssl-1.0.2u/lib/libssl.a" >> "$GITHUB_ENV"
+
       - name: Verify Boost.Context legacy API
         run: |
           test -f /opt/boost-1.55.0/include/boost/context/all.hpp
@@ -76,6 +88,8 @@ jobs:
           cmake -S source -B build \
             -DCMAKE_BUILD_TYPE=Release \
             -DBoost_NO_BOOST_CMAKE=ON \
+            -DOPENSSL_ROOT_DIR=/opt/openssl-1.0.2u \
+            -DOPENSSL_INCLUDE_DIR=/opt/openssl-1.0.2u/include \
             -DBoost_USE_STATIC_LIBS=ON \
             -DBoost_USE_MULTITHREADED=ON \
             -DBDB_VERSION=5.3 \
