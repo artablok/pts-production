@@ -106,6 +106,16 @@ jobs:
       - name: Run deterministic signature tests
         run: ./build/tests/deterministic_signature_test --log_level=test_suite
 
+      - name: Run isolated wallet unit tests
+        timeout-minutes: 10
+        run: |
+          ./build/tests/wallet_tests --run_test=public_key_type_test,wif_format_test,make_genesis_block --log_level=test_suite
+
+      - name: Run isolated blockchain development tests
+        timeout-minutes: 20
+        run: |
+          ./build/tests/dev_tests --log_level=test_suite
+
       - name: Record build metadata
         if: always()
         run: |
