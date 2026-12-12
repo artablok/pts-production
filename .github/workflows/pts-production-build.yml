@@ -62,6 +62,15 @@ jobs:
       - name: Verify genesis checksum
         run: sha256sum --check genesis/production-genesis-v1.json.sha256
 
+      - name: Select historical libstdc++ ABI
+        run: |
+          cat > /tmp/pts-g++ <<'EOF'
+          #!/usr/bin/env bash
+          exec /usr/bin/g++ -D_GLIBCXX_USE_CXX11_ABI=0 "$@"
+          EOF
+          chmod +x /tmp/pts-g++
+          echo "CXX=/tmp/pts-g++" >> "$GITHUB_ENV"
+
       - name: Configure
         run: |
           cmake -S source -B build \
